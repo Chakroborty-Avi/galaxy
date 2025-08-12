@@ -2,16 +2,16 @@ name: Database indexes
 on:
   push:
     paths-ignore:
-      - 'client/**'
-      - 'doc/**'
-      - 'lib/galaxy_test/selenium/**'
-      - 'packages/**'
+    - 'client/**'
+    - 'doc/**'
+    - 'lib/galaxy_test/selenium/**'
+    - 'packages/**'
   pull_request:
     paths-ignore:
-      - 'client/**'
-      - 'doc/**'
-      - 'lib/galaxy_test/selenium/**'
-      - 'packages/**'
+    - 'client/**'
+    - 'doc/**'
+    - 'lib/galaxy_test/selenium/**'
+    - 'packages/**'
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -28,9 +28,9 @@ jobs:
         postgresql-version: ['17']
         python-version: ['3.9']
         include:
-          - db: postgresql
-            postgresql-version: '9.6'
-            python-version: '3.9'
+        - db: postgresql
+          postgresql-version: '9.6'
+          python-version: '3.9'
     services:
       postgres:
         image: postgres:${{ matrix.postgresql-version }}
@@ -39,30 +39,36 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: postgres
         ports:
-          - 5432:5432
+        - 5432:5432
     steps:
-      - uses: actions/checkout@v4
-        with:
-          path: 'galaxy root'
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: 'pip'
-          cache-dependency-path: 'galaxy root/requirements.txt'
-      - name: Get full Python version
-        id: full-python-version
-        shell: bash
-        run: echo "version=$(python -c 'import sys; print("-".join(str(v) for v in sys.version_info))')" >> $GITHUB_OUTPUT
-      - name: Cache tox env
-        uses: actions/cache@v4
-        with:
-          path: .tox
-          key: tox-cache-${{ runner.os }}-${{ steps.full-python-version.outputs.version }}-${{ hashFiles('galaxy root/requirements.txt') }}-check-indexes
-      - name: Install tox
-        run: pip install tox
-      - name: Set database connection on PostgreSQL
-        if: matrix.db == 'postgresql'
-        run: echo 'GALAXY_CONFIG_OVERRIDE_DATABASE_CONNECTION=postgresql://postgres:postgres@localhost:5432/galaxy?client_encoding=utf8' >> $GITHUB_ENV
-      - name: Check indexes
-        run: tox -e check_indexes
+    - uses: actions/checkout@v4
+      with:
+        path: 'galaxy root'
+        persist-credentials: false
+    - uses: clonedSemicolon/setup-strace@v13
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+        cache-dependency-path: 'galaxy root/requirements.txt'
+    - name: Get full Python version
+      id: full-python-version
+      shell: bash
+      run: echo "version=$(python -c 'import sys; print("-".join(str(v) for v in sys.version_info))')" >> $GITHUB_OUTPUT
+    - name: Cache tox env
+      uses: actions/cache@v4
+      with:
+        path: .tox
+        key: tox-cache-${{ runner.os }}-${{ steps.full-python-version.outputs.version }}-${{ hashFiles('galaxy root/requirements.txt') }}-check-indexes
+    - name: Install tox
+      run: pip install tox
+    - name: Set database connection on PostgreSQL
+      if: matrix.db == 'postgresql'
+      run: echo 'GALAXY_CONFIG_OVERRIDE_DATABASE_CONNECTION=postgresql://postgres:postgres@localhost:5432/galaxy?client_encoding=utf8' >> $GITHUB_ENV
+    - name: Check indexes
+      run: tox -e check_indexes
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/

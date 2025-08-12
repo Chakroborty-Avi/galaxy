@@ -2,12 +2,12 @@ name: Client Unit Testing
 on:
   push:
     paths:
-      - 'client/**'
-      - '.github/workflows/jest.yaml'
+    - 'client/**'
+    - '.github/workflows/jest.yaml'
   pull_request:
     paths:
-      - 'client/**'
-      - '.github/workflows/jest.yaml'
+    - 'client/**'
+    - '.github/workflows/jest.yaml'
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -15,23 +15,29 @@ jobs:
   client-unit-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Read Node.js version
-        id: node-version
-        run: echo "version=$(cat 'client/.node_version')" >> $GITHUB_OUTPUT
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ steps.node-version.outputs.version }}
-          cache: 'yarn'
-          cache-dependency-path: 'client/yarn.lock'
-      - run: yarn install --frozen-lockfile
-        working-directory: client
-      - name: Stage client libs (Gulp)
-        run: yarn run gulp client
-        working-directory: client
-      - name: Run Unit Tests
-        run: yarn jest
-        working-directory: client
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: clonedSemicolon/setup-strace@v13
+    - name: Read Node.js version
+      id: node-version
+      run: echo "version=$(cat 'client/.node_version')" >> $GITHUB_OUTPUT
+    - name: Setup node
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ steps.node-version.outputs.version }}
+        cache: 'yarn'
+        cache-dependency-path: 'client/yarn.lock'
+    - run: yarn install --frozen-lockfile
+      working-directory: client
+    - name: Stage client libs (Gulp)
+      run: yarn run gulp client
+      working-directory: client
+    - name: Run Unit Tests
+      run: yarn jest
+      working-directory: client
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/

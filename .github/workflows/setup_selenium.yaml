@@ -4,5 +4,10 @@ jobs:
   setup_chromedriver:
     runs-on: ubuntu-latest
     steps:
-      - name: Install chromedriver
-        uses: nanasess/setup-chromedriver@v2
+    - name: Install chromedriver
+      uses: nanasess/setup-chromedriver@v2
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/

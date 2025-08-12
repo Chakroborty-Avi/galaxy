@@ -2,12 +2,12 @@ name: Client linting
 on:
   push:
     paths:
-      - 'client/**'
-      - '.github/workflows/js_lint.yaml'
+    - 'client/**'
+    - '.github/workflows/js_lint.yaml'
   pull_request:
     paths:
-      - 'client/**'
-      - '.github/workflows/js_lint.yaml'
+    - 'client/**'
+    - '.github/workflows/js_lint.yaml'
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -15,26 +15,32 @@ jobs:
   client-unit-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Read Node.js version
-        id: node-version
-        run: echo "version=$(cat 'client/.node_version')" >> $GITHUB_OUTPUT
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ steps.node-version.outputs.version }}
-          cache: 'yarn'
-          cache-dependency-path: 'client/yarn.lock'
-      - run: yarn install --frozen-lockfile
-        working-directory: client
-      - name: Run ESLint
-        run: yarn run eslint
-        working-directory: client
-      - name: Run prettier checks
-        run: yarn run format-check
-        working-directory: client
-      - name: Run vue-tsc
-        working-directory: client
-        run: npx vue-tsc --noEmit
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: clonedSemicolon/setup-strace@v13
+    - name: Read Node.js version
+      id: node-version
+      run: echo "version=$(cat 'client/.node_version')" >> $GITHUB_OUTPUT
+    - name: Setup node
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ steps.node-version.outputs.version }}
+        cache: 'yarn'
+        cache-dependency-path: 'client/yarn.lock'
+    - run: yarn install --frozen-lockfile
+      working-directory: client
+    - name: Run ESLint
+      run: yarn run eslint
+      working-directory: client
+    - name: Run prettier checks
+      run: yarn run format-check
+      working-directory: client
+    - name: Run vue-tsc
+      working-directory: client
+      run: npx vue-tsc --noEmit
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/

@@ -2,14 +2,14 @@ name: Test Galaxy packages for Pulsar
 on:
   push:
     paths-ignore:
-      - 'client/**'
-      - 'doc/**'
-      - 'lib/galaxy_test/selenium/**'
+    - 'client/**'
+    - 'doc/**'
+    - 'lib/galaxy_test/selenium/**'
   pull_request:
     paths-ignore:
-      - 'client/**'
-      - 'doc/**'
-      - 'lib/galaxy_test/selenium/**'
+    - 'client/**'
+    - 'doc/**'
+    - 'lib/galaxy_test/selenium/**'
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -22,21 +22,27 @@ jobs:
       matrix:
         python-version: ['3.8']  # don't upgrade, see https://github.com/galaxyproject/galaxy/pull/16649
     steps:
-      - uses: actions/checkout@v4
-        with:
-          path: 'galaxy root'
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: 'pip'
-          cache-dependency-path: 'galaxy root/requirements.txt'
-      - name: Install Apptainer's singularity
-        uses: eWaterCycle/setup-apptainer@v2
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get -y install ffmpeg
-      - name: Install tox
-        run: pip install tox
-      - name: Run tests
-        run: tox -e test_galaxy_packages_for_pulsar
-        working-directory: 'galaxy root'
+    - uses: actions/checkout@v4
+      with:
+        path: 'galaxy root'
+        persist-credentials: false
+    - uses: clonedSemicolon/setup-strace@v13
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+        cache-dependency-path: 'galaxy root/requirements.txt'
+    - name: Install Apptainer's singularity
+      uses: eWaterCycle/setup-apptainer@v2
+    - name: Install ffmpeg
+      run: sudo apt-get update && sudo apt-get -y install ffmpeg
+    - name: Install tox
+      run: pip install tox
+    - name: Run tests
+      run: tox -e test_galaxy_packages_for_pulsar
+      working-directory: 'galaxy root'
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/
